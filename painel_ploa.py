@@ -52,6 +52,7 @@ def pct(v):
 
 @st.cache_data(show_spinner="Lendo a base...")
 def carrega():
+    """Base crua: Valor SUM e Dotação Autorizada SUM como vieram, só convertidos para número."""
     df = pd.read_csv(CSV, sep=";", encoding="utf-8-sig")
     d = df[["Exercício", "FUN.DESC", "ACAO.DESC", "Valor SUM", "Dotação Autorizada SUM"]].copy()
     d["FUN.DESC"] = d["FUN.DESC"].str.strip()
@@ -59,17 +60,10 @@ def carrega():
     d["Valor SUM"] = pd.to_numeric(d["Valor SUM"]).astype(float)
     d["Dotação Autorizada SUM"] = pd.to_numeric(d["Dotação Autorizada SUM"], errors="coerce")
     d.loc[d["Exercício"] == 2027, "Dotação Autorizada SUM"] = pd.NA
-
-    preencher = (
-        (d["Exercício"] == 2026)
-        & (d["Valor SUM"].fillna(0) == 0)
-        & d["Dotação Autorizada SUM"].notna()
-    )
-    d.loc[preencher, "Valor SUM"] = d.loc[preencher, "Dotação Autorizada SUM"]
     return d
 
 
-d = carrega()
+base = carrega()
 
 # ---------------------------------------------------------------- visual (identidade do painel PDAF)
 st.markdown(
@@ -150,8 +144,18 @@ st.markdown(
 )
 
 # ---------------------------------------------------------------- filtros
+st.sidebar.header("Análise")
+complementar = st.sidebar.toggle(
+    "Completar 2026 com a Dotação Autorizada",
+    value=True,
+    help=(
+        "Ligado: onde o Valor SUM de 2026 está vazio/zero, entra a Dotação Autorizada SUM. "
+        "Desligado: usa apenas o Valor SUM, sem nenhum complemento."
+    ),
+)
+
 st.sidebar.header("Filtros")
-funcoes = sorted(d["FUN.DESC"].dropna().unique())
+funcoes = sorted(base["FUN.DESC"].dropna().unique())
 funcoes_sel = st.sidebar.multiselect(
     "Função", funcoes, default=["SAÚDE"], placeholder="todas as funções"
 )
@@ -169,6 +173,15 @@ ordem = st.sidebar.selectbox(
 )
 
 # ---------------------------------------------------------------- recorte
+d = base.copy()
+if complementar:
+    preencher = (
+        (d["Exercício"] == 2026)
+        & (d["Valor SUM"].fillna(0) == 0)
+        & d["Dotação Autorizada SUM"].notna()
+    )
+    d.loc[preencher, "Valor SUM"] = d.loc[preencher, "Dotação Autorizada SUM"]
+
 sel = d[d["FUN.DESC"].isin(funcoes_sel)] if funcoes_sel else d
 if termo.strip():
     sel = sel[sel["ACAO.DESC"].str.contains(termo, case=False, na=False)]
@@ -182,8 +195,8 @@ tab = tab.reindex(columns=[2026, 2027]).fillna(0)
 tab.index = tab.index.fillna("(sem descrição)")
 
 tab["dif"] = tab[2027] - tab[2026]
-base = tab[2026].where(tab[2026] != 0)
-tab["dif_pct"] = (tab[2027] / base - 1) * 100
+base26 = tab[2026].where(tab[2026] != 0)
+tab["dif_pct"] = (tab[2027] / base26 - 1) * 100
 tab["situacao"] = ""
 tab.loc[(tab[2026] == 0) & (tab[2027] > 0), "situacao"] = "novo"
 tab.loc[(tab[2027] == 0) & (tab[2026] > 0), "situacao"] = "sem previsão p/ 2027"
@@ -200,9 +213,10 @@ dif = t27 - t26
 dif_pct = dif / t26 * 100 if t26 else float("nan")
 
 sinal = "queda" if dif < 0 else "alta"
+rotulo_2026 = "2026 · valor + dotação" if complementar else "2026 · só valor SUM"
 st.markdown(
     '<div class="kpi-row">'
-    + card("2026 · valor/dotação", brl_curto(t26), brl(t26))
+    + card(rotulo_2026, brl_curto(t26), brl(t26))
     + card("2027 · proposta", brl_curto(t27), brl(t27))
     + card(
         "Diferença",
@@ -219,10 +233,16 @@ if not len(tab):
     st.warning("Nenhuma ação encontrada com esses filtros.")
     st.stop()
 
-st.caption(
-    "Valor = `Valor SUM`; onde o valor de 2026 é vazio/zero entra a `Dotação Autorizada SUM`. "
-    "Diferença = 2027 (proposta) − 2026 (valor/dotação)."
-)
+if complementar:
+    st.caption(
+        "Valor = `Valor SUM`; onde o valor de 2026 é vazio/zero entra a `Dotação Autorizada SUM` "
+        "(complemento **ligado**). Diferença = 2027 (proposta) − 2026."
+    )
+else:
+    st.caption(
+        "Valor = `Valor SUM` puro, **sem complemento**: as linhas de 2026 sem valor ficam em zero. "
+        "Diferença = 2027 (proposta) − 2026."
+    )
 
 # ---------------------------------------------------------------- tabela
 st.subheader("Ações")

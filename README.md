@@ -6,7 +6,9 @@ Painel Streamlit que compara a **proposta orçamentária de 2027 (PLOA)** com **
 ## Regra de valor
 
 - Métrica: `Valor SUM` (o campo comparável entre os anos).
-- Onde o valor de 2026 está **vazio ou zero**, entra a `Dotação Autorizada SUM`.
+- **Botão na barra lateral — "Completar 2026 com a Dotação Autorizada"** (ligado por padrão):
+  - **Ligado:** onde o valor de 2026 está vazio ou zero, entra a `Dotação Autorizada SUM`.
+  - **Desligado:** apenas o `Valor SUM`, sem complemento (linhas de 2026 sem valor ficam em zero).
 - 2027 não tem dotação autorizada, empenhado nem liquidado (é proposta) — essas colunas são ignoradas.
 - 14 linhas de 2027 estão sem descrição de ação (R$ 132,1 mi) e aparecem como `(sem descrição)`.
 
