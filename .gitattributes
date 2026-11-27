@@ -1,0 +1,4 @@
+# preserva o CSV byte a byte (tem celulas com quebra de linha interna e CRLF)
+*.csv -text
+*.xlsx binary
+*.ipynb -text
