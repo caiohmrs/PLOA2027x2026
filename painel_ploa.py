@@ -5,6 +5,7 @@ entra a "Dotacao Autorizada SUM" (mesma regra do notebook loa27.ipynb).
 
 Rodar:  streamlit run painel_ploa.py     (ou duplo clique em abrir_painel.bat)
 """
+from datetime import datetime
 from pathlib import Path
 
 import altair as alt
@@ -156,6 +157,9 @@ complementar = st.sidebar.toggle(
 st.sidebar.caption(
     "base 2027: **Anexo V oficial (PDF)** · 11 UOs em que o PDF não detalha o total "
     "seguem com a base anterior"
+)
+st.sidebar.caption(
+    f"arquivo: `{CSV.name}` · {datetime.fromtimestamp(CSV.stat().st_mtime):%d/%m/%Y %H:%M}"
 )
 
 st.sidebar.header("Filtros")
