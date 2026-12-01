@@ -11,7 +11,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-CSV = Path(__file__).with_name("PLOA2027_Base_Dados.csv")
+CSV = Path(__file__).with_name("PLOA2027_Base_Dados_v2.csv")
 
 st.set_page_config(page_title="PLOA 2027 x 2026", layout="wide")
 
@@ -152,6 +152,10 @@ complementar = st.sidebar.toggle(
         "Ligado: onde o Valor SUM de 2026 está vazio/zero, entra a Dotação Autorizada SUM. "
         "Desligado: usa apenas o Valor SUM, sem nenhum complemento."
     ),
+)
+st.sidebar.caption(
+    "base 2027: **Anexo V oficial (PDF)** · 11 UOs em que o PDF não detalha o total "
+    "seguem com a base anterior"
 )
 
 st.sidebar.header("Filtros")

@@ -10,7 +10,20 @@ Painel Streamlit que compara a **proposta orçamentária de 2027 (PLOA)** com **
   - **Ligado:** onde o valor de 2026 está vazio ou zero, entra a `Dotação Autorizada SUM`.
   - **Desligado:** apenas o `Valor SUM`, sem complemento (linhas de 2026 sem valor ficam em zero).
 - 2027 não tem dotação autorizada, empenhado nem liquidado (é proposta) — essas colunas são ignoradas.
-- 14 linhas de 2027 estão sem descrição de ação (R$ 132,1 mi) e aparecem como `(sem descrição)`.
+
+## Origem do dado de 2027 — base v2
+
+O detalhe de **2027 vem do Anexo V oficial em PDF** (`ploa27of.pdf`), extraído por coordenada de célula:
+
+| | valor |
+|---|---|
+| Soma dos 544 programas (PDF) | R$ 48.020.974.726,00 |
+| Soma dos programas na base | R$ 48.020.974.726,00 |
+| Valores impressos × valores lidos | 6.178 × 6.178 (R$ 0,00 de diferença) |
+
+- **11 UOs** em que o PDF imprime o total do programa mas não o detalhe — 17101, 22101, 44202, 10101,
+  09105, 09112, 09113, 09118, 09123, 09137, 09139 — continuam com a base anterior, única fonte para elas.
+- `PLOA2027_Base_Dados_v2.csv` é a base usada pelo painel (2026 intacto + 2027 oficial).
 
 ## O que o painel mostra
 
@@ -34,15 +47,36 @@ Abre em `http://localhost:8501`.
 
 | arquivo | o que é |
 |---|---|
-| `painel_ploa.py` | o painel Streamlit |
-| `PLOA2027_Base_Dados.csv` | aba `Base Dados` da planilha, exportada sem transformação (12.222 linhas, 20 colunas, `;`, UTF-8 com BOM) |
-| `extrair_base_dados.py` | gera o CSV a partir de `PLOA.2027x2026.xlsx` (valores célula a célula, sem limpeza) |
-| `PLOA.2027x2026.xlsx` | planilha de origem |
+| `painel_ploa.py` | o painel Streamlit (lê a base v2) |
+| `PLOA2027_Base_Dados_v2.csv` | base de 2027 do PDF + 2026 — usada pelo painel |
+| `PLOA2027_Base_Dados.csv` | base original da planilha (referência/comparação) |
+| `extrair_base_dados.py` | gera o CSV original a partir de `PLOA.2027x2026.xlsx`, sem transformação |
+| `extrair_pdf_csv.py` | converte o PDF em CSV linha a linha (`PLOA2027_PDF_linhas.csv`, com NAT e fonte) |
+| `verificar_parse.py` | reconcilia valor por valor, página por página (prova de que nada se perde) |
+| `comparar_pdf.py` | compara PDF × CSV e gera `PLOA2027_comparacao_PDF.xlsx` |
+| `relatorio_diferencas.py` | lista todas as diferenças por categoria → `PLOA2027_diferencas.xlsx` |
+| `gerar_base_v2.py` | monta `PLOA2027_Base_Dados_v2.csv` e `PLOA2027_mudancas.xlsx` |
+| `PLOA2027_mudancas.xlsx` | programa · ação · valor antigo · valor novo · diferença · status |
+| `ploa27of.pdf` | Anexo V oficial (fonte de 2027) |
+| `PLOA.2027x2026.xlsx` | planilha de origem (aba `Base Dados`) |
 | `loa27.ipynb` | notebook de análise (mesma regra de valor, célula a célula) |
-| `.streamlit/config.toml` | tema (laranja `#ff6a00` sobre cinza-escuro `#1f2937`, mesma identidade do painel PDAF) |
+| `.streamlit/config.toml` | tema (laranja `#ff6a00` sobre cinza-escuro `#1f2937`, identidade do painel PDAF) |
+
+## Conferência com o Anexo V — resumo
+
+| item | quantidade | valor |
+|---|---|---|
+| Programas com total idêntico | 536 de 544 | — |
+| Programas com verba em código diferente | 4 pares | R$ 4.526.453 (soma zero) |
+| Ações que só existem no PDF | 39 | R$ 235.814.336 |
+| Ações que só existem no CSV | 0 | — |
+| Ações com valor diferente | 30 | — |
+| Programas em que o PDF não detalha o total | 11 | R$ 480.104.898 |
+
+Quase toda a divergência está nos programas **82xx (gestão e manutenção)**: o CSV original consolidou
+ações de gestão em menos linhas, redistribuindo o valor dentro do mesmo programa.
 
 ## Fonte dos dados
 
-`PLOA.2027x2026.xlsx` → aba `Base Dados`. O CSV é gerado sem nenhuma normalização (texto idêntico à
-planilha, inclusive os espaços de preenchimento); toda a limpeza acontece no `painel_ploa.py`, de forma
-visível.
+`PLOA.2027x2026.xlsx` → aba `Base Dados` (2026) e `ploa27of.pdf` → Anexo V (2027). O CSV da planilha é
+gerado sem nenhuma normalização; toda a limpeza acontece no `painel_ploa.py`, de forma visível.

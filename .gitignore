@@ -2,6 +2,12 @@ __pycache__/
 *.pyc
 .ipynb_checkpoints/
 ~$*.xlsx
+*.xlsx_2.xlsx
 .venv/
 venv/
 .DS_Store
+
+# auxiliares locais
+ploa27of.txt
+abrir_jupyter.bat
+abrir_painel.bat
