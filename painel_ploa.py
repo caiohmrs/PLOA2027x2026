@@ -394,7 +394,7 @@ st.sidebar.download_button(
     gera_pdf(tab_rel, por_funcao, meta_rel),
     file_name=f"{nome}.pdf",
     mime="application/pdf",
-    help="Capa com filtros e totais, 25 maiores diferenças e página por função",
+    help="Capa com filtros e totais, todas as ações do recorte e a página por função",
     width="stretch",
 )
 st.sidebar.download_button(

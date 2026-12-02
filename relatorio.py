@@ -157,11 +157,12 @@ def gera_excel(tabela: pd.DataFrame, por_funcao: pd.DataFrame, meta: dict) -> by
 
 
 # ------------------------------------------------------------------ PDF
-def gera_pdf(tabela: pd.DataFrame, por_funcao: pd.DataFrame, meta: dict, top=25) -> bytes:
+def gera_pdf(tabela: pd.DataFrame, por_funcao: pd.DataFrame, meta: dict, top=None) -> bytes:
+    """top=None imprime TODAS as ações do recorte, na ordem em que vieram do painel."""
     buf = io.BytesIO()
     doc = SimpleDocTemplate(buf, pagesize=landscape(A4),
                             leftMargin=1.4 * cm, rightMargin=1.4 * cm,
-                            topMargin=1.2 * cm, bottomMargin=1.2 * cm,
+                            topMargin=1.2 * cm, bottomMargin=1.5 * cm,
                             title="PLOA 2027 x 2026 — ações por função")
     estilos = getSampleStyleSheet()
     titulo = ParagraphStyle("titulo", parent=estilos["Title"], fontSize=17,
@@ -205,8 +206,8 @@ def gera_pdf(tabela: pd.DataFrame, por_funcao: pd.DataFrame, meta: dict, top=25)
     ]))
     partes += [t_kpi]
 
-    # tabela de acoes (as maiores diferencas em modulo)
-    mov = tabela.reindex(tabela["dif"].abs().sort_values(ascending=False).index).head(top)
+    # tabela de acoes — todas do recorte, na ordem escolhida no painel
+    mov = tabela if top is None else tabela.head(top)
     dados = [["Ação", "2026", "2027", "Diferença", "Dif. %"]]
     for r in mov.itertuples(index=False):
         nome = r.acao if len(r.acao) <= 62 else r.acao[:59] + "..."
@@ -223,7 +224,9 @@ def gera_pdf(tabela: pd.DataFrame, por_funcao: pd.DataFrame, meta: dict, top=25)
         ("TOPPADDING", (0, 0), (-1, -1), 2),
         ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
     ]))
-    partes += [Paragraph(f"As {len(mov)} maiores diferenças do recorte", h2), t_acoes]
+    titulo_tabela = ("Todas as ações do recorte" if top is None
+                     else f"As {len(mov)} maiores diferenças do recorte")
+    partes += [Paragraph(f"{titulo_tabela} ({len(mov)} linhas)", h2), t_acoes]
 
     # por funcao
     if por_funcao is not None and len(por_funcao):
@@ -253,7 +256,19 @@ def gera_pdf(tabela: pd.DataFrame, por_funcao: pd.DataFrame, meta: dict, top=25)
                   "Autorizada SUM. 2027 = Anexo V oficial (PDF). Em 11 UOs o PDF não detalha o "
                   "total do programa e vale a base anterior.", sub),
     ]
-    doc.build(partes)
+
+    largura, _altura = landscape(A4)
+
+    def _rodape(canvas, documento):
+        canvas.saveState()
+        canvas.setFont("Helvetica", 7)
+        canvas.setFillColor(colors.HexColor("#667085"))
+        canvas.drawString(1.4 * cm, 0.75 * cm,
+                          "PLOA 2027 x 2026 · Anexo V oficial (PDF) para 2027 · base da planilha para 2026")
+        canvas.drawRightString(largura - 1.4 * cm, 0.75 * cm, f"página {documento.page}")
+        canvas.restoreState()
+
+    doc.build(partes, onFirstPage=_rodape, onLaterPages=_rodape)
     return buf.getvalue()
 
 
