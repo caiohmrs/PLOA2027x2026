@@ -339,8 +339,9 @@ c2.download_button(
 )
 c3.download_button(
     "CSV",
-    tab_ord.reset_index()
-    .rename(columns={"index": "Ação"})[["Ação", 2026, 2027, "dif", "dif_pct", "situacao"]]
+    tab_rel.rename(columns={"acao": "Ação", "v2026": "2026", "v2027": "2027",
+                            "dif": "Diferença", "dif_pct": "Dif. %", "situacao": "Situação"})
+    [["Ação", "2026", "2027", "Diferença", "Dif. %", "Situação"]]
     .to_csv(sep=";", index=False, decimal=",", encoding="utf-8-sig"),
     file_name=f"{nome}.csv",
     mime="text/csv",
