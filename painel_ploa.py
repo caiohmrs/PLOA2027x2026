@@ -12,6 +12,8 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
+from relatorio import gera_excel, gera_pdf
+
 CSV = Path(__file__).with_name("PLOA2027_Base_Dados_v2.csv")
 
 st.set_page_config(page_title="PLOA 2027 x 2026", layout="wide")
@@ -293,12 +295,54 @@ st.dataframe(
     },
 )
 
-st.download_button(
-    "Baixar recorte em CSV",
+# ---------------------------------------------------------------- exportar relatorio
+st.subheader("Exportar relatório")
+st.caption("sai com os filtros aplicados acima — Excel traz resumo, tabela completa, por função e gráfico")
+
+tab_rel = tab_ord.rename_axis("acao").reset_index().rename(columns={2026: "v2026", 2027: "v2027"})
+pf = (sel.pivot_table(index="FUN.DESC", columns="Exercício", values="Valor SUM", aggfunc="sum")
+      .reindex(columns=[2026, 2027]).fillna(0))
+pf["dif"] = pf[2027] - pf[2026]
+por_funcao = pf.reset_index().rename(columns={"FUN.DESC": "funcao", 2026: "v2026", 2027: "v2027"})
+por_funcao = por_funcao.sort_values("v2027", ascending=False)
+
+meta_rel = {
+    "funcoes": funcoes_sel,
+    "termo": termo,
+    "ordem": ordem,
+    "complemento": complementar,
+    "gerado": datetime.now().strftime("%d/%m/%Y %H:%M"),
+}
+
+
+def _slug(*partes):
+    texto = "_".join(p for p in partes if p)
+    tabela = str.maketrans("áàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ ", "aaaaeeioooucAAAAEEIOOOUC_")
+    return "".join(c for c in texto.translate(tabela) if c.isalnum() or c in "_-")[:80]
+
+
+nome = _slug("PLOA2027", "+".join(f[:14] for f in funcoes_sel) if funcoes_sel else "todas",
+             datetime.now().strftime("%Y%m%d_%H%M"))
+
+c1, c2, c3 = st.columns(3)
+c1.download_button(
+    "Excel (.xlsx)",
+    gera_excel(tab_rel, por_funcao, meta_rel),
+    file_name=f"{nome}.xlsx",
+    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+)
+c2.download_button(
+    "PDF",
+    gera_pdf(tab_rel, por_funcao, meta_rel),
+    file_name=f"{nome}.pdf",
+    mime="application/pdf",
+)
+c3.download_button(
+    "CSV",
     tab_ord.reset_index()
-    .rename(columns={"index": "ACAO.DESC"})[["ACAO.DESC", 2026, 2027, "dif", "dif_pct", "situacao"]]
+    .rename(columns={"index": "Ação"})[["Ação", 2026, 2027, "dif", "dif_pct", "situacao"]]
     .to_csv(sep=";", index=False, decimal=",", encoding="utf-8-sig"),
-    file_name="acoes_por_funcao.csv",
+    file_name=f"{nome}.csv",
     mime="text/csv",
 )
 
