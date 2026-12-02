@@ -123,7 +123,59 @@ st.markdown(
 
     [data-testid="stDataFrame"] { border-radius: 8px; overflow: hidden; }
     #MainMenu, footer { visibility: hidden; }
-    .block-container { padding-top: 1.6rem; }
+    .block-container { padding-top: 1.6rem; padding-bottom: 2.2rem; }
+
+    /* ---------- barra lateral ---------- */
+    section[data-testid="stSidebar"] {
+        background: #ffffff;
+        border-inline-end: 1px solid #E4E7EC;
+    }
+    section[data-testid="stSidebar"] > div:first-child { padding-block-start: .7rem; }
+    .sb-brand {
+        background: #1f2937;
+        border-radius: 8px;
+        border-block-end: 3px solid #ff6a00;
+        padding: 10px 13px 9px 13px;
+        margin-block-end: 12px;
+    }
+    .sb-brand .t1 { color: #ff6a00; font-weight: 800; font-size: 1.02rem; line-height: 1.2; }
+    .sb-brand .t2 { color: #ffffff; font-size: .68rem; opacity: .9; letter-spacing: .6px; }
+    .sec {
+        color: #1f2937; font-weight: 700; font-size: .74rem; letter-spacing: .9px;
+        text-transform: uppercase; margin-block: 6px 8px;
+        padding-block-end: 5px; border-block-end: 2px solid #ff6a00;
+    }
+    section[data-testid="stSidebar"] label p {
+        font-size: .84rem !important; font-weight: 600 !important; color: #344054 !important;
+    }
+    section[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {
+        font-size: .72rem; line-height: 1.35; color: #667085;
+    }
+    section[data-testid="stSidebar"] [data-testid="stDownloadButton"] button,
+    section[data-testid="stSidebar"] [data-testid="stBaseButton-secondary"] {
+        min-block-size: 44px;
+        width: 100%;
+        border: 1px solid #D0D5DD;
+        font-weight: 600;
+    }
+    section[data-testid="stSidebar"] [data-testid="stDownloadButton"] button:hover {
+        border-color: #ff6a00;
+        color: #ff6a00;
+    }
+    section[data-testid="stSidebar"] [data-testid="stElementContainer"] {
+        margin-block-end: .35rem;
+    }
+    /* ---------- pagina ---------- */
+    h3 {
+        font-size: 1.02rem !important;
+        letter-spacing: .2px;
+        color: #1f2937;
+        padding-block-end: 4px;
+        border-block-end: 2px solid #ff6a00;
+        display: inline-block;
+        margin-block: 4px 10px !important;
+    }
+    [data-testid="stCaptionContainer"] p { color: #667085; }
     </style>
     """,
     unsafe_allow_html=True,
@@ -147,7 +199,13 @@ st.markdown(
 )
 
 # ---------------------------------------------------------------- filtros
-st.sidebar.header("Análise")
+st.sidebar.markdown(
+    '<div class="sb-brand"><div class="t1">PLOA 2027 × 2026</div>'
+    '<div class="t2">AÇÕES POR FUNÇÃO · DISTRITO FEDERAL</div></div>',
+    unsafe_allow_html=True,
+)
+
+st.sidebar.markdown('<div class="sec">Análise</div>', unsafe_allow_html=True)
 complementar = st.sidebar.toggle(
     "Completar 2026 com a Dotação Autorizada",
     value=True,
@@ -157,14 +215,13 @@ complementar = st.sidebar.toggle(
     ),
 )
 st.sidebar.caption(
-    "base 2027: **Anexo V oficial (PDF)** · 11 UOs em que o PDF não detalha o total "
-    "seguem com a base anterior"
+    "2027: **Anexo V oficial (PDF)** · 11 UOs em que o PDF não detalha o total seguem com a base anterior"
 )
 st.sidebar.caption(
     f"arquivo: `{CSV.name}` · {datetime.fromtimestamp(CSV.stat().st_mtime):%d/%m/%Y %H:%M}"
 )
 
-st.sidebar.header("Filtros")
+st.sidebar.markdown('<div class="sec">Filtros</div>', unsafe_allow_html=True)
 funcoes = sorted(base["FUN.DESC"].dropna().unique())
 funcoes_sel = st.sidebar.multiselect(
     "Função", funcoes, default=["SAÚDE"], placeholder="todas as funções"
@@ -295,10 +352,7 @@ st.dataframe(
     },
 )
 
-# ---------------------------------------------------------------- exportar relatorio
-st.subheader("Exportar relatório")
-st.caption("sai com os filtros aplicados acima — Excel traz resumo, tabela completa, por função e gráfico")
-
+# ---------------------------------------------------------------- exportar relatorio (sidebar)
 tab_rel = tab_ord.rename_axis("acao").reset_index().rename(columns={2026: "v2026", 2027: "v2027"})
 pf = (sel.pivot_table(index="FUN.DESC", columns="Exercício", values="Valor SUM", aggfunc="sum")
       .reindex(columns=[2026, 2027]).fillna(0))
@@ -324,27 +378,35 @@ def _slug(*partes):
 nome = _slug("PLOA2027", "+".join(f[:14] for f in funcoes_sel) if funcoes_sel else "todas",
              datetime.now().strftime("%Y%m%d_%H%M"))
 
-c1, c2, c3 = st.columns(3)
-c1.download_button(
-    "Excel (.xlsx)",
+st.sidebar.markdown('<div class="sec">Exportar relatório</div>', unsafe_allow_html=True)
+st.sidebar.caption("sai com os filtros selecionados acima")
+
+st.sidebar.download_button(
+    "Excel (.xlsx) · 3 abas",
     gera_excel(tab_rel, por_funcao, meta_rel),
     file_name=f"{nome}.xlsx",
     mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    help="Resumo com os filtros, tabela completa e por função com gráfico",
+    width="stretch",
 )
-c2.download_button(
-    "PDF",
+st.sidebar.download_button(
+    "PDF · pronto para enviar",
     gera_pdf(tab_rel, por_funcao, meta_rel),
     file_name=f"{nome}.pdf",
     mime="application/pdf",
+    help="Capa com filtros e totais, 25 maiores diferenças e página por função",
+    width="stretch",
 )
-c3.download_button(
-    "CSV",
+st.sidebar.download_button(
+    "CSV · recorte da tabela",
     tab_rel.rename(columns={"acao": "Ação", "v2026": "2026", "v2027": "2027",
                             "dif": "Diferença", "dif_pct": "Dif. %", "situacao": "Situação"})
     [["Ação", "2026", "2027", "Diferença", "Dif. %", "Situação"]]
     .to_csv(sep=";", index=False, decimal=",", encoding="utf-8-sig"),
     file_name=f"{nome}.csv",
     mime="text/csv",
+    help="Separador ';', decimal com vírgula, UTF-8 com BOM (abre no Excel)",
+    width="stretch",
 )
 
 # ---------------------------------------------------------------- grafico

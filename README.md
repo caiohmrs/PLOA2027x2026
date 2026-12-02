@@ -32,7 +32,7 @@ O detalhe de **2027 vem do Anexo V oficial em PDF** (`ploa27of.pdf`), extraído 
 - **Cartões:** total 2026, total 2027, diferença (R$ e %) e nº de ações no recorte.
 - **Tabela:** Ação · 2026 · 2027 · Diferença R$ · Dif. % · Situação (`novo` quando 2026 = 0 e 2027 > 0).
 - **Gráfico:** as N maiores diferenças (em módulo), verde para alta e vermelho para queda.
-- **Exportar relatório:** sai com os filtros aplicados, em três formatos
+- **Exportar relatório (na barra lateral):** sai com os filtros aplicados, em três formatos
   - **Excel (.xlsx):** aba `Resumo` (filtros, totais e variação), aba `Ações` (tabela completa, valores numéricos
     com autofiltro), aba `Por função` (agregação + gráfico de barras);
   - **PDF:** cabeçalho, filtros aplicados, cartões de total, as 25 maiores diferenças e a página por função;
